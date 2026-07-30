@@ -38,7 +38,7 @@ struct HubspotDemoApp: App {
 
 /// Example of a app level notification delegate that also forwards calls to hubspot delegate
 @MainActor
-class DemoAppNotificationDelegate: NSObject, ObservableObject, @preconcurrency UNUserNotificationCenterDelegate {
+class DemoAppNotificationDelegate: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     /// Count of recent pushes received in the foreground
     @Published var countOfpushesReceived = 0
     /// Count of the notifications received we think are for hubspot content
@@ -57,34 +57,37 @@ class DemoAppNotificationDelegate: NSObject, ObservableObject, @preconcurrency U
 
     let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "DemoAppNotificationDelegate")
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive notificationResponse: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive notificationResponse: UNNotificationResponse) async {
         logger.trace("didReceive notifcation reponse: \(notificationResponse.actionIdentifier), for \(notificationResponse.notification.request.identifier)")
 
-        /// This function is the only one called when we don't use background push , and the app is open
+        /// This function is the only one called when we don't use background push , and the app is open and user interacts with the push
         countOfpushesOpened += 1
         if HubspotManager.shared.isHubspotNotification(notification: notificationResponse.notification) {
             countOfHubspotPushesOpened += 1
             selectedChatNotification = PushNotificationChatData(notification: notificationResponse.notification)
 
             /// As well as the custom handling above, we could optionally forward our messages to the manager, so it can trigger the newMessage callbacks / publishers, if that was a preferred hook for opening them
-            HubspotManager.shared.userNotificationCenter(center, didReceive: notificationResponse, withCompletionHandler: {})
+            await HubspotManager.shared.userNotificationCenter(center, didReceive: notificationResponse)
 
         } else {
             selectedAppNotification = notificationResponse.notification
         }
-        completionHandler()
     }
 
-    func userNotificationCenter(_: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         logger.trace("willPresent notification: \(notification.request.identifier)")
 
         /// This function is the only one called when we don't use background push , and the app is open
         countOfpushesReceived += 1
         if HubspotManager.shared.isHubspotNotification(notification: notification) {
             countOfHubspotPushesReceived += 1
+
+            return await HubspotManager.shared.userNotificationCenter(center, willPresent: notification)
+        } else {
+
+            return [.banner, .sound, .badge]
         }
 
-        completionHandler([.banner, .sound])
     }
 }
 

@@ -7,6 +7,7 @@ import Combine
 import HubspotMobileSDK
 import OSLog
 import UIKit
+import UserNotifications
 
 /// Default log for demo app
 let logger = Logger()
@@ -44,5 +45,23 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Forward device token to hubspot SDK
         HubspotManager.shared.setPushToken(apnsPushToken: deviceToken)
         // Note, you may have other content here already for other
+    }
+}
+
+// This extension isn't used by the legacy demo, and is just for testing Swift 5 compilation with forwarding delegates using completion handlers
+extension AppDelegate: UNUserNotificationCenterDelegate {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        Task {
+            await HubspotManager.shared.userNotificationCenter(center, didReceive: response)
+            completionHandler()
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+
+        Task {
+            completionHandler(await HubspotManager.shared.userNotificationCenter(center, willPresent: notification))
+        }
+
     }
 }

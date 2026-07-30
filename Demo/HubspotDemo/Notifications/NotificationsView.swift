@@ -26,8 +26,6 @@ struct NotificationsView: View {
 
                 pushGridView
 
-                Divider()
-
                 Text("Async Task triggered for opening \(taskCounter) times")
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
@@ -39,8 +37,15 @@ struct NotificationsView: View {
 
                 Divider()
 
+                unreadCountView
+                    .frame(
+                        maxWidth: .infinity,
+                        alignment: .leading)
+
+                Divider()
+
                 Text("Configuration")
-                    .font(.title)
+                    .font(.title2)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Group {
@@ -59,6 +64,17 @@ struct NotificationsView: View {
         .navigationTitle("Notifications")
         .task {
             await checkPermissions()
+        }
+    }
+
+    var unreadCountView: some View {
+        VStack(alignment: .leading) {
+            Text("SDK Unread Count")
+                .font(.title2)
+            Text("Count updated on push received, if present and app is active, or when notification is opened")
+                .font(.footnote)
+
+            Text("Unread count: \(appViewModel.unreadCount)")
         }
     }
 
@@ -105,6 +121,7 @@ struct NotificationsView: View {
 
                 Text(String(appViewModel.notificationDelegate.countOfHubspotPushesOpened))
             }
+
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical)

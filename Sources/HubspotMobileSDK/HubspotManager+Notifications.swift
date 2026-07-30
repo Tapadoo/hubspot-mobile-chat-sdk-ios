@@ -149,30 +149,41 @@ extension HubspotManager: UNUserNotificationCenterDelegate {
     /// A ``HubspotManager`` instanance, like ``HubspotManager/shared`` can be used as a notification centre delegate, in situations where all notifications are from hubspot. If you have your own notification delegate, instead call this method from within your own delegate for notifications that are hubspot related.
     ///
     ///
-    public nonisolated func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+    public func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         if isHubspotNotification(notification: response.notification) {
             guard let chatData = PushNotificationChatData(notification: response.notification) else {
                 // none of the expected data in the message
                 return
             }
 
-            // dispatching on main as most likely will result in ui changes - incase not everyone remembers to enforce processing on main thread for presentations
-            DispatchQueue.main.async {
-                self.newMessageCallback(chatData)
+            // The task is intentional incase callback takes time we don't want delegate too slow to respond.
+            Task { @MainActor in
+
+                if let count = chatData.badgeCount {
+                    self.setUnreadCount(count: count)
+                }
+
                 self.newMessage.send(chatData)
+                self.newMessageCallback(chatData)
             }
         } else {
             let requestId = response.notification.request.identifier
-            Task {
-                await self.logger.info("Push message handled by HubspotManager that isn't detected as as Hubspot notifiation. This may be a misconfiguration. Response id: \(requestId)")
-            }
+
+            self.logger.info("Push message handled by HubspotManager that isn't detected as as Hubspot notifiation. This may be a misconfiguration. Response id: \(requestId)")
+
         }
-        completionHandler()
     }
 
     /// A ``HubspotManager`` instanance, like ``HubspotManager/shared`` can be used as a notification centre delegate, in situations where all notifications are from hubspot. If you have your own notification delegate, instead call this method from within your own delegate for notifications that are hubspot related.
     ///
-    public nonisolated func userNotificationCenter(_: UNUserNotificationCenter, willPresent _: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound])
+    public func userNotificationCenter(_: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+
+        // If we present a notification, even if user doesn't open it we may wish to capture our new badge / unread count
+        let chatData = PushNotificationChatData(notification: notification)
+        if let chatData, let count = chatData.badgeCount {
+            self.setUnreadCount(count: count)
+        }
+        return [.banner, .sound, .badge]
     }
+
 }

@@ -43,13 +43,20 @@ public struct PushNotificationChatData: Sendable {
     /// The chatflow to open when handling the notification
     public let chatflow: String?
 
+    /// The value of the badge apns property, if set, taken from the UNNotificationContent of incoming notification
+    public let badgeCount: Int?
+
     /// Create instance using the notification if any key is present, or returns nil when no keys are present
     public init?(notification: UNNotification) {
-        self.init(notificationData: notification.request.content.userInfo)
+        let badge = notification.request.content.badge?.intValue
+        self.init(badgeCount: badge, notificationData: notification.request.content.userInfo)
     }
 
     /// Create instance using the user info dictionary if any key is present, or returns nil when no keys are present
-    public init?(notificationData: [AnyHashable: Any]) {
+    public init?(badgeCount: Int? = nil, notificationData: [AnyHashable: Any]) {
+
+        self.badgeCount = badgeCount
+
         portalId = notificationData[Self.portalIdKey] as? String
         chatflow = notificationData[Self.chatflowKey] as? String
         chatflowId = notificationData[Self.chatflowIdKey] as? String

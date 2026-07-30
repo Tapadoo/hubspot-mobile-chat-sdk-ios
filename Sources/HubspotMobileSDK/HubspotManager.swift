@@ -61,6 +61,12 @@ public class HubspotManager: NSObject, ObservableObject {
     /// - seeAlso: ``setPushToken(apnsPushToken:)``
     public private(set) var pushToken: Data?
 
+    /// When true, clear unread count when opening a thread. Default true.
+    public var autoClearUnreadCountOnThreadOpen: Bool = true
+
+    /// when true, update the app badge count when changing or clearing the unread count. Default true.
+    public var autoUpdateAppBadgeWhenChangingUnreadCount = true
+
     /// We might not be in a position to send the token immediately, so we need to track if we need to send it later, after configuration
     private var pushTokenSyncState: DeviceTokenSyncState = .notSent
     private var sendPushTokenTask: Task<Void, Never>?
@@ -69,11 +75,19 @@ public class HubspotManager: NSObject, ObservableObject {
     /// - seeAlso: ChatPropertyKey
     public private(set) var chatProperties: [String: String] = [:]
 
-    /// Callback triggered when user opens a hubspot message. Only triggered when manager is acting as the UNNotificationDelegate, or notifications are forwarded to the ``userNotificationCenter(_:didReceive:withCompletionHandler:)`` method on this manager instance.
+    /// Callback triggered when user opens a hubspot message. Only triggered when manager is acting as the UNNotificationDelegate, or notifications are forwarded to the ``userNotificationCenter(_:didReceive)`` method on this manager instance.
     public var newMessageCallback: (PushNotificationChatData) -> Void = { _ in }
 
-    /// Publisher triggered when user opens a hubspot message. Only triggered when manager is acting as the UNNotificationDelegate, or notifications are forwarded to the ``userNotificationCenter(_:didReceive:withCompletionHandler:)`` method on this manager instance.
+    /// Publisher triggered when user opens a hubspot message. Only triggered when manager is acting as the UNNotificationDelegate, or notifications are forwarded to the ``userNotificationCenter(_:didReceive)`` method on this manager instance.
     public private(set) var newMessage: PassthroughSubject<PushNotificationChatData, Never> = PassthroughSubject()
+
+    /// Tracks the current unread count
+    public let unreadCountStore = UnreadCountStore()
+
+    /// Convenience rather than chaining to unreadCountStore
+    public var unreadCount: Int {
+        return unreadCountStore.unreadCount
+    }
 
     /// The logger used by the SDK. to disable logging set to the disabled OSLog with  `Logger(.disabled)`, or set a custom Logger with a preferred subsystem and category
     public var logger = createDefaultHubspotLogger() {
@@ -272,7 +286,7 @@ public class HubspotManager: NSObject, ObservableObject {
     /// Note: These values are only stored in memory and aren't persisted. Set them on each app launch or when changing user autentication status. This token has a short expiry, and should be re-set periodically.
     ///
     /// - Parameters:
-    ///   - token: The token from the identity api. Must not be empty.
+    ///   - identityToken: The token from the identity api. Must not be empty.
     ///   - email: The users email address, that matches the token. Must not be empty
     public func setUserIdentity(identityToken: String, email: String) {
         guard !identityToken.isEmpty, !email.isEmpty else {
@@ -488,6 +502,10 @@ public class HubspotManager: NSObject, ObservableObject {
             return
         }
 
+        if autoClearUnreadCountOnThreadOpen {
+            self.clearUnreadCount()
+        }
+
         // Call the api. Creating a task here instead of making this method async because right now we don't need to do anything after
         Task {
             // Get the properties we want to send to the api
@@ -506,6 +524,30 @@ public class HubspotManager: NSObject, ObservableObject {
                 logger.error("Error sending chat properties: \(error)")
             }
         }
+    }
+
+    /// Convenience for setting the unread counter in the `unreadCountStore`
+    /// - Parameter count: new count value
+    public func setUnreadCount(count: Int) {
+        self.unreadCountStore.setCount(count, updateAppBadge: self.autoUpdateAppBadgeWhenChangingUnreadCount)
+        self.objectWillChange.send()
+    }
+
+    /// Convenience for clearing the unread counter in `unreadCountStore`
+    public func clearUnreadCount() {
+        self.unreadCountStore.clearCount(updateAppBadge: autoUpdateAppBadgeWhenChangingUnreadCount)
+        self.objectWillChange.send()
+    }
+
+    /// Configure the behaviour for auto clearing the internal unread count , and optionally the app badge count on the assumption that opening the chat is sufficient action
+    /// Note, resets the count on any thread open, regardless of if the count is related to many threads.
+    /// When disabled, count only changes on new push or when manually set.
+    /// - Parameters:
+    ///   - enabled: when true, a successful thread opening also clears the unread count tracked by the sdk.
+    ///   - clearAppBadgeEnabled: when true, and enabled is true, also clear the app badge when clearing app count
+    public func configureAutoClearUnreadCountOnThreadOpen(enabled: Bool, clearAppBadgeEnabled: Bool) {
+        self.autoClearUnreadCountOnThreadOpen = enabled
+        self.autoUpdateAppBadgeWhenChangingUnreadCount = clearAppBadgeEnabled
     }
 }
 

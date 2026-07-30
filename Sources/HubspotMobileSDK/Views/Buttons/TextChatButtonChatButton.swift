@@ -30,6 +30,7 @@ public struct TextChatButton: View {
         self.chatFlow = chatFlow
     }
 
+    // swift-format-ignore:AllPublicDeclarationsHaveDocumentation
     public var body: some View {
         Button(
             action: {

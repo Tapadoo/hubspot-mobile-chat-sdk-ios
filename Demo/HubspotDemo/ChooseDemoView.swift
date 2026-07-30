@@ -63,7 +63,7 @@ struct ChooseDemoView: View {
                     NavigationLink(
                         destination: NotificationsView(),
                         label: {
-                            Text("Notifications")
+                            Text("Notifications \(appViewModel.unreadCount)")
                         }
                     )
                 }

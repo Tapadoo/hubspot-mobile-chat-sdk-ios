@@ -122,7 +122,7 @@ public struct HubspotChatView: View {
         self.pushData = pushData
         customDismiss = dismissChat
     }
-
+    // swift-format-ignore:AllPublicDeclarationsHaveDocumentation
     public var body: some View {
         if viewModel.isFailure {
             errorView
@@ -192,6 +192,8 @@ public struct HubspotChatView: View {
 
 /// This is the WebView used witin the chat view - its wrapped with ``HubspotChatView`` incase we need to overlay or inline any errors or loading indicators
 struct HubspotChatWebView: UIViewRepresentable {
+
+    // swift-format-ignore:AllPublicDeclarationsHaveDocumentation
     public typealias UIViewType = WKWebView
 
     /// This is the application name appended to the user agent when embedding chat, including a version, which is manually set for planned release version

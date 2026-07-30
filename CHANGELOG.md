@@ -4,7 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
-## [1.0.6] - 2025-01-??
+## [1.1.0] - 2026-??-??
+
+### Added
+- Track push badge number in SDK for convenient access and when using SDK as the only notification delegate
+
+### Changed
+- Updated package concurrency to enable approachable concurrency
+- Swapped manager notification center protocol conformance to use async rather than completion handlers
+
+## [1.0.7] - 2025-09-19
+
+### Added
+- Clear identity cookies from Web view Cookie Store when clearing user data 
+
+## [1.0.6] - 2025-07-24
 
 ### Added
 - Adding support for close option in chat, with default handling and optional custom support.

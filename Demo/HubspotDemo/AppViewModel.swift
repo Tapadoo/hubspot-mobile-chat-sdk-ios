@@ -66,6 +66,10 @@ class AppViewModel: ObservableObject {
         }
     }
 
+    var unreadCount: Int {
+        HubspotManager.shared.unreadCount
+    }
+
     @MainActor
     init() {
         notificationDelegate = DemoAppNotificationDelegate()
@@ -82,6 +86,12 @@ class AppViewModel: ObservableObject {
             self.objectWillChange.send()
         }
         .store(in: &subs)
+
+        HubspotManager.shared.objectWillChange.sink {
+            self.objectWillChange.send()
+        }
+        .store(in: &subs)
+
     }
 
     @MainActor

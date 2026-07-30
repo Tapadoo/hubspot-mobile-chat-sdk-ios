@@ -91,6 +91,7 @@ final class HubspotAPI: Sendable {
     ///   - hublet: destination hublet
     ///   - properties: The collection of properties to post.
     ///   - visitorIdToken: The token set by the app to identify user. Optional.
+    ///   - email: The users email address. Optional.
     ///   - threadId: The thread id read from the chat view / javascript bridge that identifies the current open thread
     ///   - portalId: Account portal id
     func sendChatProperties(hublet: Hublet, properties: [String: String], visitorIdToken: String?, email: String?, threadId: String, portalId: String) async throws {
